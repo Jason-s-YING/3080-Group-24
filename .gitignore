@@ -1,0 +1,25 @@
+# .NET / Visual Studio build outputs
+bin/
+obj/
+publish/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# JetBrains / VS Code
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Library/
+
+# Logs & temporary files
+*.log
+*.tmp
