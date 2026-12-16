@@ -1,3 +1,4 @@
+using Osmos.Core.Camera;
 using Osmos.Core.Commands;
 using Osmos.Core.Events;
 using Osmos.Core.Math;
@@ -11,6 +12,7 @@ namespace Osmos.Core.Engine;
 
 /// <summary>
 /// Fixed-step simulation host implementing the physics pipeline from PHYSICS_AND_GAMEPLAY_SPEC §9.
+/// lecA_pattern MVC: this is the Model; WPF is the View; queued <see cref="IGameCommand"/>s are Controller actions.
 /// </summary>
 public sealed class GameEngine
 {
@@ -20,12 +22,12 @@ public sealed class GameEngine
     private readonly IAbsorptionPolicy _absorptionPolicy;
     private readonly BoundaryResolver _boundaryResolver;
     private readonly IGameEventBus _eventBus;
+    private readonly Camera2D _camera;
     private readonly Queue<IGameCommand> _commandQueue = new();
 
     private GameWorld _world;
     private IGameState _currentState;
     private double _accumulator;
-    private double _zoom;
 
     public GameEngine(
         UniverseConfig? config = null,
@@ -42,8 +44,8 @@ public sealed class GameEngine
         _absorptionPolicy = absorptionPolicy ?? new ContinuousAbsorptionPolicy();
         _boundaryResolver = boundaryResolver ?? new BoundaryResolver();
         _eventBus = eventBus ?? new GameEventBus();
+        _camera = new Camera2D(Config);
 
-        _zoom = Config.DefaultZoom;
         _world = _stageBuilder.Build();
         _currentState = MenuState.Instance;
         _currentState.Enter(this);
@@ -55,7 +57,10 @@ public sealed class GameEngine
 
     public IGameState CurrentState => _currentState;
 
-    public double Zoom => _zoom;
+    public double Zoom => _camera.Zoom;
+
+    /// <summary>Shared bijective camera used by WPF aiming and HUD (US-07).</summary>
+    public Camera2D Camera => _camera;
 
     public IGameEventBus EventBus => _eventBus;
 
@@ -88,10 +93,14 @@ public sealed class GameEngine
     public void RebuildStage()
     {
         _world = _stageBuilder.Build();
-        _zoom = Config.DefaultZoom;
+        _camera.ResetZoom();
+        _camera.UpdateFocus(_world.Player?.Position);
         _accumulator = 0.0;
         _commandQueue.Clear();
     }
+
+    /// <summary>WPF viewport resize → keeps Screen↔World bijection correct.</summary>
+    public void SetViewport(double width, double height) => _camera.SetViewport(width, height);
 
     public void ResetAccumulator() => _accumulator = 0.0;
 
@@ -209,18 +218,7 @@ public sealed class GameEngine
         }
     }
 
-    private void ApplyZoom(int wheelNotches)
-    {
-        if (wheelNotches == 0)
-        {
-            return;
-        }
-
-        double factor = System.Math.Pow(Config.ZoomStepFactor, System.Math.Abs(wheelNotches));
-        _zoom = wheelNotches > 0
-            ? System.Math.Min(Config.MaxZoom, _zoom * factor)
-            : System.Math.Max(Config.MinZoom, _zoom / factor);
-    }
+    private void ApplyZoom(int wheelNotches) => _camera.ApplyWheelNotches(wheelNotches);
 
     private void PruneAndNotify()
     {
@@ -265,11 +263,13 @@ public sealed class GameEngine
             ? 0.0
             : System.Math.Clamp(playerRadius / Config.VictoryRadius, 0.0, 1.0);
 
+        _camera.UpdateFocus(player?.IsDestroyed == false ? player.Position : null);
+
         _eventBus.Publish(new HudUpdatedEvent(
             playerRadius,
             Config.VictoryRadius,
             progress,
-            _zoom,
+            _camera.Zoom,
             _currentState.Name));
 
         _eventBus.Publish(new GameSnapshot(
@@ -277,8 +277,8 @@ public sealed class GameEngine
             player,
             _world.Sun,
             _currentState.Name,
-            _zoom,
-            CameraCenter: Vector2D.Zero));
+            _camera.Zoom,
+            CameraCenter: _camera.Center));
     }
 
     /// <summary>

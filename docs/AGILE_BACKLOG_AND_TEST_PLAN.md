@@ -76,10 +76,10 @@ Framework: **NUnit 4** (`[TestFixture]`, `[SetUp]`, `[Test]`, `[TestCase]`, Visu
 
 ## 4. Measured Automated Verification Results
 
-Executed via `dotnet test tests/Osmos.Tests/Osmos.Tests.csproj -c Release --no-restore --verbosity normal` (`.NET 8.0.428`, NUnit 4.2.2 / NUnit3TestAdapter 4.6.0):
+Executed via `dotnet test tests/Osmos.Tests/Osmos.Tests.csproj -c Release --verbosity normal` (`.NET 8`, NUnit 4.2.2 / NUnit3TestAdapter 4.6.0):
 
 - **Solution Build (`Release`)**: `0 Warning(s)`, `0 Error(s)` across `Osmos.Core`, `Osmos.Wpf` (`net8.0-windows`), and `Osmos.Tests`.
-- **NUnit Suite**: **18 / 18 passed** in **0.6294 s** (`T-01`–`T-15`, including 3 `[TestCase]` rows in `T-12` plus `StageBuilder_F1O_HasZeroInitialOverlapsAndWinnableMass`).
+- **NUnit Suite**: **21 / 21 passed** (`T-01`–`T-15`, including 3 `[TestCase]` rows in `T-12`, `Camera2D` T-14/T-15 + wheel step helper, plus `StageBuilder_F1O_HasZeroInitialOverlapsAndWinnableMass`).
 - **Measured `T-02` Integrator Benchmark ($60\text{ s}$ at $R_0 = 420\text{ wu}$, $\Delta t = 1/120\text{ s}$)**:
   - `VelocityVerletIntegrator`: max relative radial drift = `5.623941e-7` (**`0.000056%`**)
   - `ExplicitEulerIntegrator`: max relative radial drift = `1.439397e-2` (**`1.439397%`**, $\approx 25{,}594\times$ larger drift than Verlet)
