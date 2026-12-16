@@ -1,0 +1,299 @@
+using Osmos.Core.Commands;
+using Osmos.Core.Events;
+using Osmos.Core.Math;
+using Osmos.Core.Models;
+using Osmos.Core.Patterns;
+using Osmos.Core.Physics;
+using Osmos.Core.Stage;
+using Osmos.Core.States;
+
+namespace Osmos.Core.Engine;
+
+/// <summary>
+/// Fixed-step simulation host implementing the physics pipeline from PHYSICS_AND_GAMEPLAY_SPEC §9.
+/// </summary>
+public sealed class GameEngine
+{
+    private readonly IOrbFactory _orbFactory;
+    private readonly ForceReceptionStageBuilder _stageBuilder;
+    private readonly IPhysicsIntegrator _integrator;
+    private readonly IAbsorptionPolicy _absorptionPolicy;
+    private readonly BoundaryResolver _boundaryResolver;
+    private readonly IGameEventBus _eventBus;
+    private readonly Queue<IGameCommand> _commandQueue = new();
+
+    private GameWorld _world;
+    private IGameState _currentState;
+    private double _accumulator;
+    private double _zoom;
+
+    public GameEngine(
+        UniverseConfig? config = null,
+        IOrbFactory? orbFactory = null,
+        IPhysicsIntegrator? integrator = null,
+        IAbsorptionPolicy? absorptionPolicy = null,
+        BoundaryResolver? boundaryResolver = null,
+        IGameEventBus? eventBus = null)
+    {
+        Config = config ?? UniverseConfig.Default;
+        _orbFactory = orbFactory ?? new DefaultOrbFactory();
+        _stageBuilder = new ForceReceptionStageBuilder(_orbFactory, Config);
+        _integrator = integrator ?? new VelocityVerletIntegrator();
+        _absorptionPolicy = absorptionPolicy ?? new ContinuousAbsorptionPolicy();
+        _boundaryResolver = boundaryResolver ?? new BoundaryResolver();
+        _eventBus = eventBus ?? new GameEventBus();
+
+        _zoom = Config.DefaultZoom;
+        _world = _stageBuilder.Build();
+        _currentState = MenuState.Instance;
+        _currentState.Enter(this);
+    }
+
+    public UniverseConfig Config { get; }
+
+    public GameWorld World => _world;
+
+    public IGameState CurrentState => _currentState;
+
+    public double Zoom => _zoom;
+
+    public IGameEventBus EventBus => _eventBus;
+
+    public void EnqueueCommand(IGameCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        _commandQueue.Enqueue(command);
+    }
+
+    public void Update(double frameDeltaSeconds)
+    {
+        double clamped = System.Math.Min(System.Math.Max(frameDeltaSeconds, 0.0), Config.MaxFrameDelta);
+        _currentState.Update(this, clamped);
+    }
+
+    public void TransitionTo(IGameState nextState)
+    {
+        ArgumentNullException.ThrowIfNull(nextState);
+        if (ReferenceEquals(_currentState, nextState))
+        {
+            return;
+        }
+
+        _currentState.Exit(this);
+        _currentState = nextState;
+        _currentState.Enter(this);
+        PublishSnapshot();
+    }
+
+    public void RebuildStage()
+    {
+        _world = _stageBuilder.Build();
+        _zoom = Config.DefaultZoom;
+        _accumulator = 0.0;
+        _commandQueue.Clear();
+    }
+
+    public void ResetAccumulator() => _accumulator = 0.0;
+
+    internal void AdvancePlaying(double frameDeltaSeconds)
+    {
+        _accumulator += frameDeltaSeconds;
+        while (_accumulator >= Config.FixedDt)
+        {
+            UpdateFixedStep(Config.FixedDt);
+            _accumulator -= Config.FixedDt;
+
+            if (!ReferenceEquals(_currentState, PlayingState.Instance))
+            {
+                break;
+            }
+        }
+
+        PublishSnapshot();
+    }
+
+    /// <summary>
+    /// Executes one fixed physics step in the exact order from PHYSICS_AND_GAMEPLAY_SPEC §9.
+    /// </summary>
+    public void UpdateFixedStep(double dt)
+    {
+        // 1. Drain input commands
+        DrainPlayingCommands();
+
+        // 2. Integrate physics
+        _integrator.Step(_world.Orbs, Config, dt);
+
+        // 3. Resolve pairwise absorptions
+        _absorptionPolicy.Resolve(_world.Orbs, Config);
+
+        // 4. Resolve boundary absorptions
+        _boundaryResolver.Resolve(_world.Orbs, Config);
+
+        // 5. Prune destroyed orbs (emit notifications)
+        PruneAndNotify();
+
+        // 6. Evaluate win / lose
+        EvaluateWinLose();
+
+        // 7. Snapshot / HUD published by caller after accumulator loop (and on transitions)
+    }
+
+    internal void DrainNonGameplayCommands()
+    {
+        int count = _commandQueue.Count;
+        for (int i = 0; i < count; i++)
+        {
+            IGameCommand command = _commandQueue.Dequeue();
+            switch (command)
+            {
+                case AdjustZoomCommand zoom:
+                    ApplyZoom(zoom.WheelNotches);
+                    break;
+                case StartGameCommand:
+                    _currentState.Start(this);
+                    break;
+                case TogglePauseCommand:
+                    _currentState.TogglePause(this);
+                    break;
+                case RestartGameCommand:
+                    _currentState.Restart(this);
+                    break;
+            }
+        }
+    }
+
+    private void DrainPlayingCommands()
+    {
+        int count = _commandQueue.Count;
+        for (int i = 0; i < count; i++)
+        {
+            IGameCommand command = _commandQueue.Dequeue();
+            switch (command)
+            {
+                case EjectPropulsionCommand eject:
+                    TryEject(eject.WorldTarget);
+                    break;
+                case AdjustZoomCommand zoom:
+                    ApplyZoom(zoom.WheelNotches);
+                    break;
+                case StartGameCommand:
+                    _currentState.Start(this);
+                    break;
+                case TogglePauseCommand:
+                    _currentState.TogglePause(this);
+                    break;
+                case RestartGameCommand:
+                    _currentState.Restart(this);
+                    break;
+            }
+        }
+    }
+
+    private void TryEject(Vector2D worldTarget)
+    {
+        if (!ReferenceEquals(_currentState, PlayingState.Instance))
+        {
+            return;
+        }
+
+        PlayerOrb? player = _world.Player;
+        if (player is null || player.IsDestroyed)
+        {
+            return;
+        }
+
+        EnemyOrb? ejected = player.TrySplitAndEject(worldTarget, Config, _orbFactory);
+        if (ejected is not null)
+        {
+            _world.AddOrb(ejected);
+        }
+    }
+
+    private void ApplyZoom(int wheelNotches)
+    {
+        if (wheelNotches == 0)
+        {
+            return;
+        }
+
+        double factor = System.Math.Pow(Config.ZoomStepFactor, System.Math.Abs(wheelNotches));
+        _zoom = wheelNotches > 0
+            ? System.Math.Min(Config.MaxZoom, _zoom * factor)
+            : System.Math.Max(Config.MinZoom, _zoom / factor);
+    }
+
+    private void PruneAndNotify()
+    {
+        // Emit absorption-style events for destroyed orbs before removing them.
+        for (int i = 0; i < _world.Orbs.Count; i++)
+        {
+            OrbBase orb = _world.Orbs[i];
+            if (orb.IsDestroyed)
+            {
+                _eventBus.Publish(new OrbAbsorbedEvent(AbsorberId: -1, AbsorbedId: orb.Id, TransferredMass: 0.0));
+            }
+        }
+
+        _world.PruneDestroyed();
+    }
+
+    private void EvaluateWinLose()
+    {
+        if (!ReferenceEquals(_currentState, PlayingState.Instance))
+        {
+            return;
+        }
+
+        PlayerOrb? player = _world.Player;
+        if (player is null || player.IsDestroyed || player.Radius <= Config.MinAliveRadius)
+        {
+            TransitionTo(DefeatState.Instance);
+            return;
+        }
+
+        if (player.Radius >= Config.VictoryRadius)
+        {
+            TransitionTo(VictoryState.Instance);
+        }
+    }
+
+    public void PublishSnapshot()
+    {
+        PlayerOrb? player = _world.Player;
+        double playerRadius = player?.Radius ?? 0.0;
+        double progress = Config.VictoryRadius <= 0.0
+            ? 0.0
+            : System.Math.Clamp(playerRadius / Config.VictoryRadius, 0.0, 1.0);
+
+        _eventBus.Publish(new HudUpdatedEvent(
+            playerRadius,
+            Config.VictoryRadius,
+            progress,
+            _zoom,
+            _currentState.Name));
+
+        _eventBus.Publish(new GameSnapshot(
+            _world.Orbs.ToList(),
+            player,
+            _world.Sun,
+            _currentState.Name,
+            _zoom,
+            CameraCenter: Vector2D.Zero));
+    }
+
+    /// <summary>
+    /// Test helper: force player radius for victory/defeat state coverage without long simulations.
+    /// </summary>
+    public void DebugSetPlayerRadius(double radius)
+    {
+        _world.Player?.SetRadius(radius);
+    }
+
+    /// <summary>
+    /// Test helper: destroy the player immediately.
+    /// </summary>
+    public void DebugDestroyPlayer()
+    {
+        _world.Player?.MarkDestroyed();
+    }
+}
