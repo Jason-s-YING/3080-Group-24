@@ -27,7 +27,12 @@ public sealed class MenuState : IGameState
         engine.PublishSnapshot();
     }
 
-    public void Start(GameEngine engine) => engine.TransitionTo(PlayingState.Instance);
+    public void Start(GameEngine engine)
+    {
+        // Rebuild so Start F1O / Start Random always materialize the selected mode.
+        engine.RebuildStage();
+        engine.TransitionTo(PlayingState.Instance);
+    }
 
     public void TogglePause(GameEngine engine)
     {

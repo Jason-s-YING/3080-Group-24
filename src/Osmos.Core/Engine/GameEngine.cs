@@ -17,7 +17,7 @@ namespace Osmos.Core.Engine;
 public sealed class GameEngine
 {
     private readonly IOrbFactory _orbFactory;
-    private readonly ForceReceptionStageBuilder _stageBuilder;
+    private readonly ForceReceptionStageBuilder _f1oBuilder;
     private readonly IPhysicsIntegrator _integrator;
     private readonly IAbsorptionPolicy _absorptionPolicy;
     private readonly BoundaryResolver _boundaryResolver;
@@ -25,8 +25,11 @@ public sealed class GameEngine
     private readonly Camera2D _camera;
     private readonly Queue<IGameCommand> _commandQueue = new();
 
+    private readonly UniverseConfig _f1oConfig;
+    private UniverseConfig _activeConfig;
     private GameWorld _world;
     private IGameState _currentState;
+    private StageMode _stageMode = StageMode.F1O;
     private double _accumulator;
 
     public GameEngine(
@@ -37,25 +40,31 @@ public sealed class GameEngine
         BoundaryResolver? boundaryResolver = null,
         IGameEventBus? eventBus = null)
     {
-        Config = config ?? UniverseConfig.Default;
+        // F1O always uses course-scale Seed=3080 config (tests / submission path).
+        _f1oConfig = config ?? UniverseConfig.F1O;
+        _activeConfig = _f1oConfig;
         _orbFactory = orbFactory ?? new DefaultOrbFactory();
-        _stageBuilder = new ForceReceptionStageBuilder(_orbFactory, Config);
+        _f1oBuilder = new ForceReceptionStageBuilder(_orbFactory, _f1oConfig);
         _integrator = integrator ?? new VelocityVerletIntegrator();
         _absorptionPolicy = absorptionPolicy ?? new ContinuousAbsorptionPolicy();
         _boundaryResolver = boundaryResolver ?? new BoundaryResolver();
         _eventBus = eventBus ?? new GameEventBus();
-        _camera = new Camera2D(Config);
+        _camera = new Camera2D(_activeConfig);
 
-        _world = _stageBuilder.Build();
+        _world = _f1oBuilder.Build();
         _currentState = MenuState.Instance;
         _currentState.Enter(this);
     }
 
-    public UniverseConfig Config { get; }
+    /// <summary>Active mode config (F1O course-scale or Big Random).</summary>
+    public UniverseConfig Config => _activeConfig;
 
     public GameWorld World => _world;
 
     public IGameState CurrentState => _currentState;
+
+    /// <summary>Active stage variant; Restart rebuilds according to this mode.</summary>
+    public StageMode StageMode => _stageMode;
 
     public double Zoom => _camera.Zoom;
 
@@ -90,10 +99,27 @@ public sealed class GameEngine
         PublishSnapshot();
     }
 
+    /// <summary>
+    /// Selects F1O or Random. Does not rebuild — call <see cref="RebuildStage"/>
+    /// (or a state Start/Restart that does). Random rolls a fresh seed on rebuild.
+    /// </summary>
+    public void SetStageMode(StageMode mode) => _stageMode = mode;
+
     public void RebuildStage()
     {
-        _world = _stageBuilder.Build();
-        _camera.ResetZoom();
+        if (_stageMode == StageMode.Random)
+        {
+            // Big arena (R=4000); Start/Restart always rolls a new layout seed.
+            _activeConfig = UniverseConfig.Big with { StageSeed = Random.Shared.Next() };
+            _world = new RandomStageBuilder(_orbFactory, _activeConfig).Build();
+        }
+        else
+        {
+            _activeConfig = _f1oConfig;
+            _world = _f1oBuilder.Build();
+        }
+
+        _camera.ApplyConfig(_activeConfig);
         _camera.UpdateFocus(_world.Player?.Position);
         _accumulator = 0.0;
         _commandQueue.Clear();
@@ -158,7 +184,8 @@ public sealed class GameEngine
                 case AdjustZoomCommand zoom:
                     ApplyZoom(zoom.WheelNotches);
                     break;
-                case StartGameCommand:
+                case StartGameCommand start:
+                    SetStageMode(start.Mode);
                     _currentState.Start(this);
                     break;
                 case TogglePauseCommand:
@@ -185,7 +212,8 @@ public sealed class GameEngine
                 case AdjustZoomCommand zoom:
                     ApplyZoom(zoom.WheelNotches);
                     break;
-                case StartGameCommand:
+                case StartGameCommand start:
+                    SetStageMode(start.Mode);
                     _currentState.Start(this);
                     break;
                 case TogglePauseCommand:
