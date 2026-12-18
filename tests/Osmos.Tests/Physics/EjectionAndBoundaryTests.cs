@@ -14,7 +14,7 @@ public sealed class EjectionAndBoundaryTests
     public void T08_LeftClickPropulsionAndRecoil_MomentumConserved()
     {
         var factory = new DefaultOrbFactory();
-        var player = new PlayerOrb(1, new Vector2D(100.0, 0.0), new Vector2D(5.0, 2.0), 22.0);
+        var player = new PlayerOrb(1, new Vector2D(100.0, 0.0), new Vector2D(5.0, 2.0), 30.0);
         Vector2D momentumBefore = player.Velocity * player.Mass;
         double massBefore = player.Mass;
 
@@ -37,7 +37,7 @@ public sealed class EjectionAndBoundaryTests
     public void T09_AntiSelfAbsorptionClearance_AfterEjection()
     {
         var factory = new DefaultOrbFactory();
-        var player = new PlayerOrb(1, new Vector2D(200.0, 0.0), new Vector2D(0.0, 40.0), 22.0);
+        var player = new PlayerOrb(1, new Vector2D(200.0, 0.0), new Vector2D(0.0, 40.0), 30.0);
         EnemyOrb? ejected = player.TrySplitAndEject(new Vector2D(400.0, 0.0), Config, factory);
         Assert.That(ejected, Is.Not.Null);
 
@@ -65,11 +65,11 @@ public sealed class EjectionAndBoundaryTests
         var tiny = new PlayerOrb(1, new Vector2D(50.0, 0.0), Vector2D.Zero, Config.MinEjectableRadius);
         Assert.That(tiny.TrySplitAndEject(new Vector2D(80.0, 0.0), Config, factory), Is.Null);
 
-        var player = new PlayerOrb(2, new Vector2D(50.0, 0.0), new Vector2D(1.0, 0.0), 22.0);
+        var player = new PlayerOrb(2, new Vector2D(50.0, 0.0), new Vector2D(1.0, 0.0), 30.0);
         Assert.That(player.TrySplitAndEject(player.Position, Config, factory), Is.Null);
         Assert.That(double.IsNaN(player.Velocity.X), Is.False);
         Assert.That(double.IsInfinity(player.Mass), Is.False);
-        Assert.That(player.Mass, Is.EqualTo(System.Math.PI * 22.0 * 22.0).Within(1e-9));
+        Assert.That(player.Mass, Is.EqualTo(System.Math.PI * 30.0 * 30.0).Within(1e-9));
     }
 
     [Test]

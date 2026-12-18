@@ -21,7 +21,16 @@ public sealed class Camera2D
         ViewportHeight = 720.0;
     }
 
-    public UniverseConfig Config { get; }
+    public UniverseConfig Config { get; private set; }
+
+    /// <summary>
+    /// Swap F1O ↔ Big camera limits / universe radius and reset to that preset's default zoom.
+    /// </summary>
+    public void ApplyConfig(UniverseConfig config)
+    {
+        Config = config ?? throw new ArgumentNullException(nameof(config));
+        ResetZoom();
+    }
 
     public double Zoom { get; private set; }
 
@@ -76,7 +85,7 @@ public sealed class Camera2D
     /// </summary>
     public void UpdateFocus(Vector2D? playerPosition)
     {
-        double w = FocusWeight(Zoom);
+        double w = FocusWeight(Zoom, Config);
         if (w <= 0.0 || playerPosition is null)
         {
             Center = Vector2D.Zero;

@@ -32,7 +32,7 @@ public sealed class GameStateTests
         engine.CurrentState.Restart(engine);
         Assert.That(engine.CurrentState.Name, Is.EqualTo("Playing"));
         Assert.That(engine.World.Player, Is.Not.Null);
-        Assert.That(engine.World.Player!.Radius, Is.EqualTo(22.0).Within(1e-9));
+        Assert.That(engine.World.Player!.Radius, Is.EqualTo(30.0).Within(1e-9));
 
         engine.DebugDestroyPlayer();
         engine.UpdateFixedStep(UniverseConfig.Default.FixedDt);

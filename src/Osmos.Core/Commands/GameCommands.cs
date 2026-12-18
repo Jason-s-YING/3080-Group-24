@@ -1,4 +1,5 @@
 using Osmos.Core.Math;
+using Osmos.Core.Stage;
 
 namespace Osmos.Core.Commands;
 
@@ -23,8 +24,11 @@ public sealed record AdjustZoomCommand(int WheelNotches) : IGameCommand
     public string Name => nameof(AdjustZoomCommand);
 }
 
-/// <summary>Leave Menu / resume from Victory-Defeat into Playing (US-10).</summary>
-public sealed record StartGameCommand : IGameCommand
+/// <summary>
+/// Leave Menu / resume from Victory-Defeat into Playing (US-10).
+/// Default <see cref="StageMode.F1O"/> keeps existing tests and Enter-key path.
+/// </summary>
+public sealed record StartGameCommand(StageMode Mode = StageMode.F1O) : IGameCommand
 {
     public string Name => nameof(StartGameCommand);
 }
@@ -35,7 +39,10 @@ public sealed record TogglePauseCommand : IGameCommand
     public string Name => nameof(TogglePauseCommand);
 }
 
-/// <summary>Rebuild F1O stage and return to Playing (US-10, key R).</summary>
+/// <summary>
+/// Rebuild active stage and return to Playing (US-10, key R).
+/// F1O keeps Seed=3080; Random rolls a new seed.
+/// </summary>
 public sealed record RestartGameCommand : IGameCommand
 {
     public string Name => nameof(RestartGameCommand);
