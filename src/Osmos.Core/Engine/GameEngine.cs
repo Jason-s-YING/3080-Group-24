@@ -194,6 +194,9 @@ public sealed class GameEngine
                 case RestartGameCommand:
                     _currentState.Restart(this);
                     break;
+                case ReturnToMenuCommand:
+                    _currentState.ReturnToMenu(this);
+                    break;
             }
         }
     }
@@ -221,6 +224,9 @@ public sealed class GameEngine
                     break;
                 case RestartGameCommand:
                     _currentState.Restart(this);
+                    break;
+                case ReturnToMenuCommand:
+                    _currentState.ReturnToMenu(this);
                     break;
             }
         }

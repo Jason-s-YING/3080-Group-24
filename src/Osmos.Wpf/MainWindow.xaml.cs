@@ -109,7 +109,17 @@ public partial class MainWindow : Window
     /// </summary>
     private void TickHoldEject(double dt)
     {
-        if (!_holdingEject || _vm.StateName != "Playing")
+        if (_vm.StateName != "Playing")
+        {
+            if (_holdingEject)
+            {
+                EndHoldEject();
+            }
+
+            return;
+        }
+
+        if (!_holdingEject)
         {
             return;
         }
@@ -215,6 +225,15 @@ public partial class MainWindow : Window
             case Key.R:
                 Engine.EnqueueCommand(new RestartGameCommand());
                 e.Handled = true;
+                break;
+
+            case Key.M:
+                if (_vm.ReturnToMenuCommand.CanExecute(null))
+                {
+                    EndHoldEject();
+                    _vm.ReturnToMenuCommand.Execute(null);
+                    e.Handled = true;
+                }
                 break;
 
             case Key.Enter:

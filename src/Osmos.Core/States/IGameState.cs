@@ -20,4 +20,10 @@ public interface IGameState
     void TogglePause(GameEngine engine);
 
     void Restart(GameEngine engine);
+
+    void ReturnToMenu(GameEngine engine)
+    {
+        engine.ResetAccumulator();
+        engine.TransitionTo(MenuState.Instance);
+    }
 }

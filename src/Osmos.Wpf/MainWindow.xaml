@@ -122,29 +122,28 @@
                    FontStyle="Italic"
                    HorizontalAlignment="Center"
                    Margin="0,0,0,10"/>
-        <TextBlock Text="hold to eject  ·  wheel zoom  ·  space pause  ·  R restart"
+        <TextBlock Text="hold to eject  ·  wheel zoom  ·  space pause  ·  R restart  ·  M menu"
                    Foreground="#3A5570"
                    FontFamily="Segoe UI Semilight"
                    FontSize="12"
                    HorizontalAlignment="Center"
                    Margin="0,0,0,28"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button Content="Start Random"
-                  Width="150" Height="36"
-                  Margin="0,0,12,0"
-                  Style="{StaticResource PrimaryButton}"
-                  Command="{Binding StartRandomCommand}"/>
           <Button Content="Start F1O"
                   Width="140" Height="36"
-                  Style="{StaticResource GhostButton}"
+                  Margin="0,0,12,0"
+                  Style="{StaticResource PrimaryButton}"
                   Command="{Binding StartF1OCommand}"/>
+          <Button Content="Start Random"
+                  Width="150" Height="36"
+                  Style="{StaticResource GhostButton}"
+                  Command="{Binding StartRandomCommand}"/>
         </StackPanel>
       </StackPanel>
     </Border>
 
     <!-- Pause overlay -->
-    <Border Background="#9902040C"
-            IsHitTestVisible="False">
+    <Border Background="#9902040C">
       <Border.Style>
         <Style TargetType="Border">
           <Setter Property="Visibility" Value="Collapsed"/>
@@ -162,11 +161,22 @@
                    Foreground="#C8D8E8"
                    FontFamily="Segoe UI Semilight"
                    HorizontalAlignment="Center"/>
-        <TextBlock Text="space / esc to resume  ·  R to restart"
+        <TextBlock Text="space / esc to resume  ·  R restart  ·  M menu"
                    Foreground="#6A8498"
                    FontFamily="Segoe UI Semilight"
                    HorizontalAlignment="Center"
-                   Margin="0,0,0,0"/>
+                   Margin="0,8,0,22"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Content="resume"
+                  Width="130" Height="36"
+                  Margin="0,0,12,0"
+                  Style="{StaticResource PrimaryButton}"
+                  Command="{Binding ResumeCommand}"/>
+          <Button Content="main menu"
+                  Width="140" Height="36"
+                  Style="{StaticResource GhostButton}"
+                  Command="{Binding ReturnToMenuCommand}"/>
+        </StackPanel>
       </StackPanel>
     </Border>
 
@@ -198,10 +208,17 @@
                    FontFamily="Segoe UI Semilight"
                    HorizontalAlignment="Center"
                    Margin="0,8,0,24"/>
-        <Button Content="play again"
-                Width="160" Height="36"
-                Style="{StaticResource GhostButton}"
-                Command="{Binding RestartCommand}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Content="play again"
+                  Width="150" Height="36"
+                  Margin="0,0,12,0"
+                  Style="{StaticResource PrimaryButton}"
+                  Command="{Binding RestartCommand}"/>
+          <Button Content="main menu"
+                  Width="140" Height="36"
+                  Style="{StaticResource GhostButton}"
+                  Command="{Binding ReturnToMenuCommand}"/>
+        </StackPanel>
       </StackPanel>
     </Border>
 
@@ -233,10 +250,17 @@
                    FontFamily="Segoe UI Semilight"
                    HorizontalAlignment="Center"
                    Margin="0,8,0,24"/>
-        <Button Content="retry"
-                Width="140" Height="36"
-                Style="{StaticResource GhostButton}"
-                Command="{Binding RestartCommand}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Content="retry"
+                  Width="140" Height="36"
+                  Margin="0,0,12,0"
+                  Style="{StaticResource PrimaryButton}"
+                  Command="{Binding RestartCommand}"/>
+          <Button Content="main menu"
+                  Width="140" Height="36"
+                  Style="{StaticResource GhostButton}"
+                  Command="{Binding ReturnToMenuCommand}"/>
+        </StackPanel>
       </StackPanel>
     </Border>
   </Grid>

@@ -19,7 +19,7 @@ public sealed class OrbBrushFlyweight
         PlayerHighlight = FreezeSolid(Color.FromRgb(0xC8, 0xF0, 0xFF));
         SunCore = FreezeSolid(Color.FromRgb(0xFF, 0x8A, 0x2B));
         SunGlow = FreezeSolid(Color.FromRgb(0xFF, 0xC8, 0x5A));
-        EnemyPrey = FreezeSolid(Color.FromRgb(0x5B, 0x8C, 0xFF));
+        EnemyPrey = FreezeSolid(Color.FromRgb(0xA8, 0x55, 0xF7));
         EnemyHazard = FreezeSolid(Color.FromRgb(0xFF, 0x4A, 0x4A));
         UniverseRing = FreezeSolid(Color.FromArgb(0x55, 0x9A, 0xB0, 0xC8));
         Background = FreezeSolid(Color.FromRgb(0x02, 0x04, 0x0C));
@@ -89,24 +89,24 @@ public sealed class OrbBrushFlyweight
         SunRim = FreezeSolid(Color.FromArgb(0x70, 0xFF, 0xD0, 0x80));
 
         PreyFill = FreezeRadial(
-            Color.FromRgb(0xF0, 0xF8, 0xFF),
-            Color.FromArgb(0xE0, 0x6A, 0xA0, 0xFF),
-            Color.FromArgb(0xA8, 0x28, 0x58, 0xD8),
-            Color.FromArgb(0x00, 0x14, 0x28, 0x70),
+            Color.FromRgb(0xFA, 0xF0, 0xFF),
+            Color.FromArgb(0xE8, 0xC0, 0x84, 0xFC),
+            Color.FromArgb(0xB8, 0x93, 0x33, 0xEA),
+            Color.FromArgb(0x00, 0x4C, 0x1D, 0x95),
             highlightOrigin: new Point(0.32, 0.28),
             midStop: 0.36,
-            midColor: Color.FromArgb(0xF0, 0xA8, 0xD0, 0xFF),
+            midColor: Color.FromArgb(0xF5, 0xD8, 0xB4, 0xFE),
             rimStop: 0.72);
 
         PreyAura = FreezeRadial(
-            Color.FromArgb(0x55, 0x80, 0xC0, 0xFF),
-            Color.FromArgb(0x28, 0x38, 0x80, 0xD0),
-            Color.FromArgb(0x08, 0x14, 0x38, 0x70),
+            Color.FromArgb(0x58, 0xC0, 0x84, 0xFC),
+            Color.FromArgb(0x2C, 0x93, 0x33, 0xEA),
+            Color.FromArgb(0x0A, 0x4C, 0x1D, 0x95),
             Color.FromArgb(0x00, 0x00, 0x00, 0x00),
             highlightOrigin: new Point(0.5, 0.5),
             midStop: 0.42);
 
-        PreyRim = FreezeSolid(Color.FromArgb(0x48, 0x90, 0xD0, 0xFF));
+        PreyRim = FreezeSolid(Color.FromArgb(0x58, 0xD8, 0xB4, 0xFE));
 
         HazardFill = FreezeRadial(
             Color.FromRgb(0xFF, 0xE8, 0xD8),
@@ -165,7 +165,7 @@ public sealed class OrbBrushFlyweight
             midStop: 0.46);
 
         TrailPlayer = FreezeSolid(Color.FromArgb(0x70, 0xA0, 0xE8, 0xFF));
-        TrailPrey = FreezeSolid(Color.FromArgb(0x45, 0x70, 0xB0, 0xFF));
+        TrailPrey = FreezeSolid(Color.FromArgb(0x4C, 0xB8, 0x78, 0xFF));
         TrailHazard = FreezeSolid(Color.FromArgb(0x45, 0xFF, 0x70, 0x50));
         GlitterHot = FreezeSolid(Color.FromArgb(0xEE, 0xE8, 0xF8, 0xFF));
         GlitterCool = FreezeSolid(Color.FromArgb(0xCC, 0x90, 0xD8, 0xFF));

@@ -32,9 +32,9 @@ public sealed class GameViewModel : INotifyPropertyChanged
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
 
-        // Enter key → primary Random/Big start; F1O remains an explicit button.
+        // Enter key → course-required F1O stage; Random/Big remains directly selectable.
         StartCommand = new RelayCommand(
-            () => _engine.EnqueueCommand(new StartGameCommand(StageMode.Random)),
+            () => _engine.EnqueueCommand(new StartGameCommand(StageMode.F1O)),
             CanStart);
 
         StartF1OCommand = new RelayCommand(
@@ -47,6 +47,14 @@ public sealed class GameViewModel : INotifyPropertyChanged
 
         RestartCommand = new RelayCommand(
             () => _engine.EnqueueCommand(new RestartGameCommand()));
+
+        ResumeCommand = new RelayCommand(
+            () => _engine.EnqueueCommand(new TogglePauseCommand()),
+            () => StateName == "Paused");
+
+        ReturnToMenuCommand = new RelayCommand(
+            () => _engine.EnqueueCommand(new ReturnToMenuCommand()),
+            () => StateName != "Menu");
 
         _engine.EventBus.Subscribe<HudUpdatedEvent>(OnHudUpdated);
     }
@@ -63,6 +71,10 @@ public sealed class GameViewModel : INotifyPropertyChanged
 
     public ICommand RestartCommand { get; }
 
+    public ICommand ResumeCommand { get; }
+
+    public ICommand ReturnToMenuCommand { get; }
+
     private bool CanStart() => StateName is "Menu" or "Victory" or "Defeat";
 
     public string StateName
@@ -75,6 +87,8 @@ public sealed class GameViewModel : INotifyPropertyChanged
                 ((RelayCommand)StartCommand).RaiseCanExecuteChanged();
                 ((RelayCommand)StartF1OCommand).RaiseCanExecuteChanged();
                 ((RelayCommand)StartRandomCommand).RaiseCanExecuteChanged();
+                ((RelayCommand)ResumeCommand).RaiseCanExecuteChanged();
+                ((RelayCommand)ReturnToMenuCommand).RaiseCanExecuteChanged();
             }
         }
     }
