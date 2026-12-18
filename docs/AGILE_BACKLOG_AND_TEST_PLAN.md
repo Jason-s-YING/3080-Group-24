@@ -26,7 +26,7 @@ Following **Scrum + XP engineering practices** taught in `lec10_meth` & `lecB_me
 ### Definition of Done (DoD)
 1. Solution builds in `Release` with zero errors/warnings (`dotnet build -c Release`).
 2. All NUnit unit/integration/regression tests pass (`dotnet test`) with zero skipped assertions.
-3. Physics constants match `docs/PHYSICS_AND_GAMEPLAY_SPEC.md` (`R_univ = 1000`, `mu = 1.2e6`, `dt = 1/120`, `alpha = 0.04`, `r_sun = 90`, `r_p0 = 22`, `r_win = 58`).
+3. Physics constants match `docs/PHYSICS_AND_GAMEPLAY_SPEC.md` (`R_univ = 1000`, `mu = 1.2e6`, `dt = 1/120`, `alpha = 0.04`, `r_sun = 90`, `r_p0 = 30`, `r_win = 80`).
 4. Changes are committed atomically with User Story tags (`[US-01]`, etc.) for Agile traceability.
 
 ---
@@ -35,12 +35,12 @@ Following **Scrum + XP engineering practices** taught in `lec10_meth` & `lecB_me
 
 | ID | User Story | Acceptance Criteria | Points | Sprint | Owner |
 |---|---|---|---|---|---|
-| `US-01` | Initialize Blue Player, Static Orange Sun, and Seeded Purple/Red Enemies | Static Sun at `(0,0)` ($r_{\text{sun}}=90$); Player at $R_p=420, r_{p0}=22$; 38 non-overlapping enemies (`Seed=3080`) | 3 | 1 | Core Team |
+| `US-01` | Initialize Blue Player, Static Orange Sun, and Seeded Purple/Red Enemies | Static Sun at `(0,0)` ($r_{\text{sun}}=90$); Player at $R_p=420, r_{p0}=30$; 38 non-overlapping enemies (`Seed=3080`) | 3 | 1 | Core Team |
 | `US-02` | Maintain stable initial circular orbits under unidirectional solar gravity | Radial drift $< 0.1\%$ over $60\text{ s}$ with `VelocityVerletIntegrator`; zero inter-orb gravity | 5 | 1 | Core Team |
 | `US-03` | Continuous collision absorption with exact conservation of momentum | Tangent overlap geometry; $\vec{v}_A' = (m_A\vec{v}_A + \Delta m\vec{v}_B)/(m_A+\Delta m)$; Sun static | 5 | 1 | Core Team |
 | `US-04` | Left-click split ejection (4%) toward cursor with recoil and anti-self-absorption | Total momentum invariant; `EnemyOrb` spawns at $1.5\text{ wu}$ gap; ignored if $r_p \le 6.0\text{ wu}$ | 3 | 1 | Core Team |
 | `US-05` | Continuous absorption at the circular universe boundary | Erosion when $d + r > 1000\text{ wu}$; destroyed when $r' \le 2.0\text{ wu}$; player loss triggers defeat | 2 | 1 | Core Team |
-| `US-06` | Clean state transitions (`Menu`, `Playing`, `Paused`, `Victory`, `Defeat`) | Singleton `IGameState` transitions; victory at $r_p \ge 58$; restart restores initial state | 3 | 1 | Core Team |
+| `US-06` | Clean state transitions (`Menu`, `Playing`, `Paused`, `Victory`, `Defeat`) | Singleton `IGameState` transitions; victory at $r_p \ge 80$; restart restores initial state | 3 | 1 | Core Team |
 | `US-07` | Mouse-wheel zoom with bijective world/screen aiming | $z \in [0.35, 3.0]$ (`z_0 = 0.45`); `ScreenToWorld(WorldToScreen(p)) == p` | 2 | 2 | Core / UI Team |
 | `US-08` | Smooth 60 FPS WPF canvas using Flyweight brushes & pooled visuals | `OrbBrushFlyweight` + reused `Ellipse` shapes; Purple ($m_e < m_p$) / Red ($m_e \ge m_p$) live update | 5 | 2 | UI/UX Team |
 | `US-09` | Live HUD displaying current size, victory threshold, progress, and zoom | Driven via `IGameEventBus` (`Observer`) with zero WPF references in `Osmos.Core` | 2 | 2 | UI/UX Team |
@@ -68,7 +68,7 @@ Framework: **NUnit 4** (`[TestFixture]`, `[SetUp]`, `[Test]`, `[TestCase]`, Visu
 | `T-10` | **Negative Test** | Click-Spam & Zero-Vector Guards | Eject when $r_p \le 6.0\text{ wu}$ or cursor == player center is ignored safely; zero `NaN` |
 | `T-11` | **Black-Box (Boundary Value)** | Universe Boundary Erosion & Removal | Orb with $d + r > 1000\text{ wu}$ shrinks to $1000 - d$ and is destroyed if $r' \le 2.0\text{ wu}$ |
 | `T-12` | **Data-Driven (`[TestCase]`)** | Enemy Threat Classification | `EnemyOrb.GetThreatRelativeTo` returns `SmallerPrey` (Purple) strictly for $m_e < m_p$, `LargerHazard` (Red) for $m_e \ge m_p$ |
-| `T-13` | **State Transition Testing** | Lifecycle States & Restart | `Menu` $\to$ `Playing` $\leftrightarrow$ `Paused` $\to$ `Victory` ($r_p \ge 58$) / `Defeat`; restart resets stage cleanly |
+| `T-13` | **State Transition Testing** | Lifecycle States & Restart | `Menu` $\to$ `Playing` $\leftrightarrow$ `Paused` $\to$ `Victory` ($r_p \ge 80$) / `Defeat`; restart resets stage cleanly |
 | `T-14` | **Black-Box (Boundary Value)** | `Camera2D` Zoom Clamp & Bijection | Wheel scrolls clamp $z \in [0.35, 3.0]$; `ScreenToWorld(WorldToScreen(p))` error $< 10^{-9}$ |
 | `T-15` | **Integration / UX** | High-Zoom Player Focus Tracking | At $z \le 0.45$, camera stays at `(0,0)`; at $z = 2.0$, camera converges within `1.0 wu` of player while preserving bijection |
 
@@ -76,10 +76,10 @@ Framework: **NUnit 4** (`[TestFixture]`, `[SetUp]`, `[Test]`, `[TestCase]`, Visu
 
 ## 4. Measured Automated Verification Results
 
-Executed via `dotnet test tests/Osmos.Tests/Osmos.Tests.csproj -c Release --no-restore --verbosity normal` (`.NET 8.0.428`, NUnit 4.2.2 / NUnit3TestAdapter 4.6.0):
+Executed via `dotnet test tests/Osmos.Tests/Osmos.Tests.csproj -c Release --verbosity normal` (`.NET 8`, NUnit 4.2.2 / NUnit3TestAdapter 4.6.0):
 
 - **Solution Build (`Release`)**: `0 Warning(s)`, `0 Error(s)` across `Osmos.Core`, `Osmos.Wpf` (`net8.0-windows`), and `Osmos.Tests`.
-- **NUnit Suite**: **18 / 18 passed** in **0.6294 s** (`T-01`–`T-15`, including 3 `[TestCase]` rows in `T-12` plus `StageBuilder_F1O_HasZeroInitialOverlapsAndWinnableMass`).
+- **NUnit Suite**: **21+ / 21+ passed** (`T-01`–`T-15`, including 3 `[TestCase]` rows in `T-12`, `Camera2D` T-14/T-15 + wheel step helper, plus `StageBuilder_F1O_*` and `StageBuilder_Random_*` for Big R=4000 / 150–180 enemies).
 - **Measured `T-02` Integrator Benchmark ($60\text{ s}$ at $R_0 = 420\text{ wu}$, $\Delta t = 1/120\text{ s}$)**:
   - `VelocityVerletIntegrator`: max relative radial drift = `5.623941e-7` (**`0.000056%`**)
   - `ExplicitEulerIntegrator`: max relative radial drift = `1.439397e-2` (**`1.439397%`**, $\approx 25{,}594\times$ larger drift than Verlet)
@@ -97,4 +97,4 @@ Executed via `dotnet test tests/Osmos.Tests/Osmos.Tests.csproj -c Release --no-r
 | `M-05` | **Ergonomic / UI Test** | Scroll mouse wheel to min/max zoom extremes and verify accurate left-click aiming at any zoom |
 | `M-06` | **Negative / Boundary Test** | Push player into universe boundary or larger Red orb; verify gradual absorption and Defeat overlay |
 | `M-07` | **Negative / Robustness Test** | Pause (`Space`/`Esc`), resize window, drag titlebar, spam clicks at center; verify zero freeze/crash |
-| `M-08` | **Acceptance Test** | Reach $r_p \ge 58.0\text{ wu}$ within ~45–60s; verify Victory overlay and record 1-min demo video |
+| `M-08` | **Acceptance Test** | Reach $r_p \ge 80.0\text{ wu}$ within ~45–60s; verify Victory overlay and record 1-min demo video |

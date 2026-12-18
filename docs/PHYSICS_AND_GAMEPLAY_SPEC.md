@@ -148,7 +148,7 @@ For every non-sun orb with center distance $d = \|\vec{p}\|$ and radius $r$:
 ### 8.2 Win / Lose Conditions
 Evaluated at the end of every physics step while in `PlayingState`:
 - **Defeat**: `Player == null || Player.IsDestroyed || Player.Radius <= r_min` $\implies$ transition to `DefeatState`.
-- **Victory**: `Player.Radius >= r_win` ($58.0\text{ wu}$, equivalent to $m_{\text{win}} = \pi \cdot 58^2 \approx 10{,}568.3\text{ wu}^2$) $\implies$ transition to `VictoryState`.
+- **Victory**: `Player.Radius >= r_win` ($80.0\text{ wu}$, equivalent to $m_{\text{win}} = \pi \cdot 80^2 \approx 20{,}106.2\text{ wu}^2$) $\implies$ transition to `VictoryState`.
   *(If victory and defeat were somehow met simultaneously, check defeat first if player was destroyed.)*
 
 ### 8.3 Stage `F1O - force reception 1` Constants Table
@@ -163,8 +163,8 @@ Evaluated at the end of every physics step while in `PlayingState`:
 | Frame delta clamp | $\Delta t_{\max}$ | `0.05` | `s` | Max frame time fed to accumulator |
 | Minimum surviving radius | $r_{\min}$ | `2.0` | `wu` | Orbs $\le r_{\min}$ are fully absorbed |
 | Player start orbital radius | $R_p$ | `420.0` | `wu` | Starts at $(420, 0)$ with $(0, +53.45)$ |
-| Player start radius | $r_{p0}$ | `22.0` | `wu` | $m_{p0} \approx 1520.5\text{ wu}^2$ |
-| Victory threshold radius | $r_{\text{win}}$ | `58.0` | `wu` | $m_{\text{win}} \approx 10{,}568.3\text{ wu}^2$ |
+| Player start radius | $r_{p0}$ | `30.0` | `wu` | $m_{p0} \approx 2{,}827.4\text{ wu}^2$ |
+| Victory threshold radius | $r_{\text{win}}$ | `80.0` | `wu` | $m_{\text{win}} \approx 20{,}106.2\text{ wu}^2$ |
 | Ejection mass fraction | $\alpha$ | `0.04` | — | 4% of current player mass per click |
 | Ejection relative speed | $v_{\text{eject}}$ | `260.0` | `wu/s` | Tuned for responsive recoil |
 | Min ejectable player radius | $r_{\text{min\_eject}}$ | `6.0` | `wu` | Prevents click-spam collapse |
@@ -177,7 +177,23 @@ Evaluated at the end of every physics step while in `PlayingState`:
 `ForceReceptionStageBuilder` places **38 enemy orbs** across 6 concentric rings ($R \in [200, 860]\text{ wu}$) with non-overlapping angular separation and circular orbital velocities $v_0 = \sqrt{\mu / R}$:
 - **Inner & mid-inner rings ($R = 200, 290, 360\text{ wu}$)**: Mix of small purple prey ($r \in [9, 19]\text{ wu}$) and 3 medium red hazards ($r \in [25, 32]\text{ wu}$).
 - **Player ring ($R = 420\text{ wu}$)**: Player at $\theta = 0$, plus well-separated prey/hazards around the ring.
-- **Outer rings ($R = 540, 680, 820\text{ wu}$)**: Gradually larger orbs ($r \in [14, 42]\text{ wu}$) yielding total initial non-sun mass $> 1.6 \times m_{\text{win}}$ (targeting $\approx 2.2 \times m_{\text{win}}$), so skilled orbital transfers let a player reach $r_{\text{win}} = 58.0\text{ wu}$ reliably within **45–60 seconds** for the demonstration video.
+- **Outer rings ($R = 540, 680, 820\text{ wu}$)**: Gradually larger orbs ($r \in [14, 42]\text{ wu}$) yielding total initial non-sun mass $> 1.6 \times m_{\text{win}}$ (targeting $\approx 2.2 \times m_{\text{win}}$), so skilled orbital transfers let a player reach $r_{\text{win}} = 80.0\text{ wu}$ reliably within **45–60 seconds** for the demonstration video.
+
+### 8.5 Random / Big Arena (`UniverseConfig.Big`)
+Primary play mode. Positions and orbit bands are **4×** course scale; **orb radii and $\mu$ are unchanged**.
+
+| Parameter | Value | Notes |
+|---|---|---|
+| $R_{\text{univ}}$ | `4000` | $4 \times 1000$ |
+| $\mu$ | `1.2e6` | Same as F1O; static sun (no growing-sun visuals) |
+| Player start radius / victory | `30` / `80` | Unchanged |
+| Player orbit annulus | $[1400, 2000]$ | $4 \times [350, 500]$ |
+| Enemy count | $[150, 180]$ | Non-overlapping; circular $v_0$ |
+| Enemy radii | $[9, 42]$ | **Radial size bias**: small near sun, large outer |
+| Soft winnability | $\ge 1.6 \times m_{\text{win}}$ | Same mass budget as F1O |
+| Camera $z_0$ / $[z_{\min}, z_{\max}]$ | `0.52` / `[0.28, 3.0]` | Retuned so R=4000 frames on load |
+
+F1O (`UniverseConfig.F1O` / Seed=`3080`) remains the submission/test course-scale path.
 
 ---
 

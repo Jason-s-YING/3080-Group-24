@@ -1,0 +1,243 @@
+<Window x:Class="Osmos.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Osmos — Force Reception"
+        Width="1280" Height="720"
+        MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="#02040C"
+        KeyDown="Window_KeyDown"
+        MouseWheel="Window_MouseWheel">
+  <Window.Resources>
+    <Style x:Key="GhostButton" TargetType="Button">
+      <Setter Property="Background" Value="#1A2A44"/>
+      <Setter Property="Foreground" Value="#D8E8F8"/>
+      <Setter Property="BorderBrush" Value="#3A5A80"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="18,8"/>
+      <Setter Property="FontFamily" Value="Segoe UI Semilight"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="2"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#243A5C"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#6AB0FF"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#152338"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+      <Setter Property="Background" Value="#2A4A78"/>
+      <Setter Property="BorderBrush" Value="#6AB0FF"/>
+      <Setter Property="Foreground" Value="#E8F0FF"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Canvas x:Name="GameCanvas"
+            ClipToBounds="True"
+            Background="#02040C"
+            MouseLeftButtonDown="GameCanvas_MouseLeftButtonDown"
+            MouseLeftButtonUp="GameCanvas_MouseLeftButtonUp"
+            LostMouseCapture="GameCanvas_LostMouseCapture"
+            MouseWheel="GameCanvas_MouseWheel"
+            SizeChanged="GameCanvas_SizeChanged"/>
+
+    <!-- Minimal HUD — Osmos keeps chrome nearly invisible during play -->
+    <StackPanel Margin="18,14,0,0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                IsHitTestVisible="False">
+      <TextBlock Foreground="#88A8C8"
+                 FontFamily="Segoe UI Semilight"
+                 FontSize="13"
+                 Opacity="0.85"
+                 Text="{Binding HudSizeText}"/>
+      <TextBlock Foreground="#5A7A9A"
+                 FontFamily="Segoe UI Semilight"
+                 FontSize="12"
+                 Opacity="0.7"
+                 Text="{Binding HudProgressText}"/>
+      <TextBlock Foreground="#3A5A78"
+                 FontFamily="Segoe UI Semilight"
+                 FontSize="11"
+                 Opacity="{Binding HudZoomOpacity}"
+                 Text="{Binding HudZoomText}"/>
+    </StackPanel>
+
+    <!-- Menu overlay -->
+    <Border Background="#E002040C">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding StateName}" Value="Menu">
+              <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="osmos"
+                   FontSize="64"
+                   FontWeight="Light"
+                   Foreground="#8EC8FF"
+                   HorizontalAlignment="Center"
+                   FontFamily="Segoe UI Semilight"
+                   Opacity="0.95">
+          <TextBlock.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="0" Color="#4A90FF" Opacity="0.65"/>
+          </TextBlock.Effect>
+        </TextBlock>
+        <TextBlock Text="force reception"
+                   FontSize="14"
+                   Foreground="#6A90B0"
+                   HorizontalAlignment="Center"
+                   FontFamily="Segoe UI Semilight"
+                   Margin="0,2,0,20"/>
+        <TextBlock Text="Absorb smaller motes. Propel by ejecting matter."
+                   Foreground="#7A9AB8"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,4"/>
+        <TextBlock Text="Relax… good things come to those who wait."
+                   Foreground="#4A6A88"
+                   FontFamily="Segoe UI Semilight"
+                   FontStyle="Italic"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,10"/>
+        <TextBlock Text="hold to eject  ·  wheel zoom  ·  space pause  ·  R restart"
+                   Foreground="#3A5570"
+                   FontFamily="Segoe UI Semilight"
+                   FontSize="12"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,28"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Content="Start Random"
+                  Width="150" Height="36"
+                  Margin="0,0,12,0"
+                  Style="{StaticResource PrimaryButton}"
+                  Command="{Binding StartRandomCommand}"/>
+          <Button Content="Start F1O"
+                  Width="140" Height="36"
+                  Style="{StaticResource GhostButton}"
+                  Command="{Binding StartF1OCommand}"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Pause overlay -->
+    <Border Background="#9902040C"
+            IsHitTestVisible="False">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding StateName}" Value="Paused">
+              <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="paused"
+                   FontSize="36"
+                   FontWeight="Light"
+                   Foreground="#C8D8E8"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center"/>
+        <TextBlock Text="space / esc to resume  ·  R to restart"
+                   Foreground="#6A8498"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,0"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Victory overlay -->
+    <Border Background="#E002040C">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding StateName}" Value="Victory">
+              <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="complete"
+                   FontSize="42"
+                   FontWeight="Light"
+                   Foreground="#7AD8A8"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center">
+          <TextBlock.Effect>
+            <DropShadowEffect BlurRadius="22" ShadowDepth="0" Color="#40C080" Opacity="0.55"/>
+          </TextBlock.Effect>
+        </TextBlock>
+        <TextBlock Text="You reached the win threshold."
+                   Foreground="#6A8498"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center"
+                   Margin="0,8,0,24"/>
+        <Button Content="play again"
+                Width="160" Height="36"
+                Style="{StaticResource GhostButton}"
+                Command="{Binding RestartCommand}"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Defeat overlay -->
+    <Border Background="#E002040C">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding StateName}" Value="Defeat">
+              <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="dissolved"
+                   FontSize="42"
+                   FontWeight="Light"
+                   Foreground="#E88888"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center">
+          <TextBlock.Effect>
+            <DropShadowEffect BlurRadius="22" ShadowDepth="0" Color="#C04040" Opacity="0.5"/>
+          </TextBlock.Effect>
+        </TextBlock>
+        <TextBlock Text="Absorbed — try a different orbit."
+                   Foreground="#6A8498"
+                   FontFamily="Segoe UI Semilight"
+                   HorizontalAlignment="Center"
+                   Margin="0,8,0,24"/>
+        <Button Content="retry"
+                Width="140" Height="36"
+                Style="{StaticResource GhostButton}"
+                Command="{Binding RestartCommand}"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
